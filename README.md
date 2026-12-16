@@ -1,12 +1,14 @@
 # AI Code Reviewer
 
-A GitHub Action that reviews pull requests with Gemini and posts the feedback as a comment.
+A GitHub Action that reviews your pull requests with Gemini and posts the feedback as a comment.
 
-## Use it in your repo
+## Setup
 
-1. Get a Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey).
-2. In your repo, open **Settings > Secrets and variables > Actions** and save the key as `LLM_API_KEY`.
-3. Add this file as `.github/workflows/ai-review.yml`:
+**1. Get a key.** Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/apikey).
+
+**2. Save it as a secret.** In your repo, go to **Settings > Secrets and variables > Actions > New repository secret**. Name it `LLM_API_KEY` and paste your key.
+
+**3. Add the workflow.** Create `.github/workflows/ai-review.yml` with this:
 
 ```yaml
 name: AI Code Review
@@ -28,28 +30,20 @@ jobs:
           checks: bugs,security
 ```
 
-## Inputs
+Open a pull request, and the review appears as a comment.
 
-| Input | Required | Default | What it does |
-|---|---|---|---|
-| `api-key` | Yes | | Your Gemini API key. Always use a secret. |
-| `checks` | No | `bugs,security,performance,style` | What to look for, separated by commas. |
-| `model` | No | `gemini-3.8-flash` | The Gemini model to use. |
-| `github-token` | No | The workflow's own token | Reads the pull request and posts the comment. |
+## Options
 
-### Checks
-
-| Check | Looks for |
-|---|---|
-| `bugs` | Logic errors and unhandled edge cases |
-| `security` | Hardcoded secrets, injection and similar problems |
-| `performance` | Needless repeated work |
-| `style` | Unclear names and confusing structure |
-| `tests` | Changed behaviour with no test |
+| Input | Default | What it does |
+|---|---|---|
+| `api-key` | Required | Your Gemini API key, passed from a secret |
+| `checks` | `bugs,security,performance,style` | What to look for. You can also add `tests`. |
+| `model` | `gemini-3.8-flash` | Which Gemini model to use |
+| `github-token` | Set automatically | Reads the pull request and posts the comment |
 
 ## Good to know
 
 - Your code changes are sent to Google's Gemini API.
-- Pull requests from forks fail with an "api-key is empty" error, because GitHub doesn't share secrets with them.
-- Binary files and very large changes are skipped. The comment says how many.
-- Each push to a pull request posts a new comment.
+- AI reviews can be wrong, so check a suggestion before you apply it.
+- If Gemini is busy, the action tries up to 5 times. If it still fails, re-run the job or set a different `model`.
+- Pull requests from forks won't get a review, because GitHub doesn't share secrets with them.
