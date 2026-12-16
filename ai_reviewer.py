@@ -88,7 +88,7 @@ def main():
         print("::notice::No text changes to review, so no comment was posted.")
         return
 
-    client = genai.Client(api_key=api_key)
+    client = genai.Client(api_key=api_key, http_options={"retry_options": {"attempts": 5, "initial_delay": 5, "max_delay": 40}},)
     try:
             response = client.models.generate_content(
             model=model,
