@@ -123,6 +123,9 @@ def main():
     pull_request.create_issue_comment(comment)
     print("Review posted.")
 
+    #call a random function that is never defined
+    fail()
+
 
 if __name__ == "__main__":
     try:
