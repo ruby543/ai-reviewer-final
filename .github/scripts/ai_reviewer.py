@@ -1,7 +1,7 @@
 import os
 import sys
 import json
-from google import genai  # Modern v2 SDK import
+from google import genai  
 from github import Github, Auth
 
 def main():
@@ -67,14 +67,13 @@ def main():
         "You are an expert full-stack senior software engineering code reviewer.\n"
         "Review the following Git diff for bugs, logic gaps, security flaws, performance problems, "
         "or code formatting errors. Provide clear, actionable feedback in Markdown format.\n\n"
-        f"```diff\n{diff_content}\n
-```"
+        f"```diff\n{diff_content}\n```"
     )
 
     # 8. Request the review text via the correct modern Gemini v2 model endpoint
     try:
         response = client.models.generate_content(
-            model="gemini-1.5-flash",  # Using the clean, unbuggy modern identifier string
+            model="gemini-3.8-flash",  # Using the clean, unbuggy modern identifier string
             contents=prompt,
         )
         review_feedback = response.text
