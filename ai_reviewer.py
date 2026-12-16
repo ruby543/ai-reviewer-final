@@ -88,8 +88,9 @@ def main():
         print("::notice::No text changes to review, so no comment was posted.")
         return
 
+    client = genai.Client(api_key=api_key)
     try:
-        response = genai.Client(api_key=api_key).models.generate_content(
+            response = client.models.generate_content(
             model=model,
             contents=diff,
             config={"system_instruction": build_instructions(checks)},
