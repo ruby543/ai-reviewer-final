@@ -2,10 +2,9 @@
 import json
 import os
 import sys
-import httpx2 
-import requests
-from github import Auth, Github
+from github import Auth, Github, GithubException
 from google import genai
+from google.genai import errors
 
 # To add a new check, add one line here.
 CHECKS = {
@@ -76,6 +75,31 @@ def build_instructions(checks):
     )
 
 
+def make_client(api_key):
+    """Create a Gemini client that tries up to 5 times when Gemini is busy."""
+    retry = {"attempts": 5, "initial_delay": 5, "max_delay": 40}
+    return genai.Client(api_key=api_key, http_options={"retry_options": retry})
+
+
+def review_diff(client, model, checks, diff):
+    """Send the diff to Gemini and return the review text."""
+    try:
+        response = client.models.generate_content(
+            model=model,
+            contents=diff,
+            config={"system_instruction": build_instructions(checks)},
+        )
+    except errors.APIError as error:
+        if error.code in GEMINI_HELP:
+            raise ReviewError(GEMINI_HELP[error.code].format(model=model))
+        raise ReviewError(f"Gemini request failed: {error}")
+    except Exception as error:
+        raise ReviewError(f"Gemini request failed: {error}")
+    if not response.text:
+        raise ReviewError("Gemini returned an empty review.")
+    return response.text
+
+
 def main():
     api_key = os.getenv("INPUT_API_KEY", "").strip()
     token = os.getenv("INPUT_GITHUB_TOKEN", "").strip()
@@ -101,30 +125,17 @@ def main():
         print("::notice::No text changes to review, so no comment was posted.")
         return
 
-    client = genai.Client(api_key=api_key, http_options={"retry_options": {"attempts": 5, "initial_delay": 5, "max_delay": 40}},)
-    try:
-            response = client.models.generate_content(
-            model=model,
-            contents=diff,
-            config={"system_instruction": build_instructions(checks)},
-        )
-    except Exception as error:
-        raise ReviewError(f"Gemini request failed: {error}")
-    if not response.text:
-        raise ReviewError("Gemini returned an empty review.")
+    review = review_diff(make_client(api_key), model, checks, diff)
 
     comment = f"### 🤖 AI Code Review\n\n**Checks:** {', '.join(checks)}\n\n"
     if skipped:
         comment += f"**Not reviewed** (binary or too large): {len(skipped)} file(s)\n\n"
         print(f"Not reviewed: {', '.join(skipped)}")
-    comment += response.text
+    comment += review
     if len(comment) > MAX_COMMENT_CHARS:
         comment = comment[:MAX_COMMENT_CHARS] + "\n\n_Review cut short: too long for one comment._"
     pull_request.create_issue_comment(comment)
     print("Review posted.")
-
-    #call a random function that is never defined
-    fail()
 
 
 if __name__ == "__main__":
@@ -132,4 +143,7 @@ if __name__ == "__main__":
         main()
     except ReviewError as error:
         print(f"::error::{error}")
+        sys.exit(1)
+    except GithubException as error:
+        print(f"::error::{GITHUB_HELP.get(error.status, f'GitHub request failed: {error}')}")
         sys.exit(1)

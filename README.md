@@ -2,8 +2,6 @@
 
 A GitHub Action that reviews your pull requests with Gemini and posts the feedback as a comment.
 
-![Demo: add the action, open a pull request, get a review](demo.gif)
-
 ## Setup
 
 **1. Get a key.** Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/apikey).
@@ -49,3 +47,8 @@ Open a pull request, and the review appears as a comment.
 - AI reviews can be wrong, so check a suggestion before you apply it.
 - If Gemini is busy, the action tries up to 5 times. If it still fails, re-run the job or set a different `model`.
 - Pull requests from forks won't get a review, because GitHub doesn't share secrets with them.
+
+## Tests and evaluation
+
+- **Tests:** run `pip install -r requirements.txt pytest`, then `python -m pytest`. No Gemini key is needed.
+- **Evaluation:** go to **Actions > Evaluate reviewer > Run workflow**. It reviews 20 samples with one planted problem each and 10 clean samples, then reports how many problems it caught and how many false alarms it raised.
