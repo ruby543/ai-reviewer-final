@@ -2,6 +2,8 @@
 
 A GitHub Action that reviews your pull requests with Gemini and posts the feedback as a comment.
 
+![Demo: add the action, open a pull request, get a review](demo.gif)
+
 ## Setup
 
 **1. Get a key.** Create a Gemini API key in [Google AI Studio](https://aistudio.google.com/apikey).
