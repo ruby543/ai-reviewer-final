@@ -1,0 +1,27 @@
+# Scores the reviewer on planted bugs. Start it from the Actions tab.
+name: Evaluate reviewer
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Gemini model to test
+        default: gemini-3.6-flash
+
+permissions:
+  contents: read
+
+jobs:
+  evaluate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install --quiet -r requirements.txt
+      - run: python evaluation/evaluate.py
+        env:
+          LLM_API_KEY: ${{ secrets.LLM_API_KEY }}
+          EVAL_MODEL: ${{ inputs.model }}
+      - run: cat evaluation_results.md >> "$GITHUB_STEP_SUMMARY"

@@ -16,5 +16,5 @@ jobs:
       - uses: ./
         with:
           api-key: ${{ secrets.LLM_API_KEY }}
-          checks: bugs,security
+          checks: bugs,security,performance,style,tests
           model: gemini-3.6-flash
