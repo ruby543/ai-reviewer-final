@@ -2,7 +2,8 @@
 import json
 import os
 import sys
-
+import httpx2 
+import requests
 from github import Auth, Github
 from google import genai
 
@@ -17,11 +18,23 @@ CHECKS = {
 MAX_DIFF_CHARS = 200_000
 MAX_COMMENT_CHARS = 60_000  # GitHub rejects comments over 65,536 characters.
 
+GEMINI_HELP = {
+    401: "Gemini rejected the API key. Check the secret you pass as api-key.",
+    403: "This API key is not allowed to use Gemini. Check the key in Google AI Studio.",
+    404: "Gemini has no model called '{model}'. Check the model input.",
+    429: "You have hit your Gemini usage limit. Wait a while or check your quota.",
+    500: "Gemini had a problem on its side. Re-run this job later.",
+    503: "Gemini is too busy right now. Re-run this job later or set a different model.",
+    504: "Gemini took too long to answer. Re-run this job later.",
+}
+GITHUB_HELP = {
+    401: "GitHub rejected the token. Check the github-token input.",
+    403: "GitHub refused access. Add 'pull-requests: write' under permissions in your workflow.",
+    404: "GitHub could not find the pull request. Check that the token can read this repo.",
+}
 
-def fail(message):
-    """Show the message as an error on the run page, then stop."""
-    print(f"::error::{message}")
-    sys.exit(1)
+class ReviewError(Exception):
+    """A problem that we understand and can explain in our own words. Works like Python's built-in errors (ValueError)"""
 
 
 def parse_checks(text):
@@ -29,9 +42,9 @@ def parse_checks(text):
     names = list(dict.fromkeys(n.strip().lower() for n in text.split(",") if n.strip()))
     unknown = [n for n in names if n not in CHECKS]
     if unknown:
-        fail(f"Unknown checks: {', '.join(unknown)}. Choose from: {', '.join(CHECKS)}.")
+        raise ReviewError(f"Unknown checks: {', '.join(unknown)}. Choose from: {', '.join(CHECKS)}.")
     if not names:
-        fail(f"No checks selected. Choose from: {', '.join(CHECKS)}.")
+        raise ReviewError(f"No checks selected. Choose from: {', '.join(CHECKS)}.")
     return names
 
 
