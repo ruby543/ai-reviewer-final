@@ -1,0 +1,40 @@
+name: AI Code Reviewer
+description: Reviews pull requests with Gemini and posts the feedback as a comment.
+
+inputs:
+  api-key:
+    description: Your Gemini API key. Always pass this from a secret.
+    required: true
+  checks:
+    description: "What to look for, separated by commas. Options: bugs, security, performance, style, tests."
+    required: false
+    default: bugs,security,performance,style
+  model:
+    description: The Gemini model to use.
+    required: false
+    default: gemini-3.8-flash
+  github-token:
+    description: Token used to read the pull request and post the comment.
+    required: false
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v6
+      with:
+        python-version: "3.12"
+
+    - name: Install dependencies
+      shell: bash
+      run: python -m pip install --quiet -r "$GITHUB_ACTION_PATH/requirements.txt"
+
+    - name: Review pull request
+      shell: bash
+      # Composite actions must hand inputs to the script themselves.
+      env:
+        INPUT_API_KEY: ${{ inputs.api-key }}
+        INPUT_CHECKS: ${{ inputs.checks }}
+        INPUT_MODEL: ${{ inputs.model }}
+        INPUT_GITHUB_TOKEN: ${{ inputs.github-token }}
+      run: python "$GITHUB_ACTION_PATH/ai_reviewer.py"
