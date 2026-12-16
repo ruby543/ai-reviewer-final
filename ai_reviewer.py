@@ -83,13 +83,13 @@ def main():
     checks = parse_checks(os.getenv("INPUT_CHECKS", ""))
 
     if not api_key:
-        fail("api-key is empty. Check that the secret exists. "
+        raise ReviewError("api-key is empty. Check that the secret exists. "
              "GitHub does not share secrets with pull requests from forks.")
 
     with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
         event = json.load(f)
     if "pull_request" not in event:
-        fail("This action only works on pull_request events.")
+        raise ReviewError("This action only works on pull_request events.")
 
     repo_name = event["repository"]["full_name"]
     number = event["pull_request"]["number"]
@@ -109,9 +109,9 @@ def main():
             config={"system_instruction": build_instructions(checks)},
         )
     except Exception as error:
-        fail(f"Gemini request failed: {error}")
+        raise ReviewError(f"Gemini request failed: {error}")
     if not response.text:
-        fail("Gemini returned an empty review.")
+        raise ReviewError("Gemini returned an empty review.")
 
     comment = f"### 🤖 AI Code Review\n\n**Checks:** {', '.join(checks)}\n\n"
     if skipped:
@@ -125,4 +125,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except ReviewError as error:
+        print(f"::error::{error}")
+        sys.exit(1)
